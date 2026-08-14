@@ -1,0 +1,40 @@
+body{
+    background:#879ed3;
+}
+
+.topbar{
+    background:#033ebe !important;
+}
+
+.swagger-ui .topbar{
+    border-bottom:3px solid #06b6d4;
+}
+
+.swagger-ui .info{
+    color:white;
+}
+
+.swagger-ui .scheme-container{
+    background:#1e293b;
+    border-radius:10px;
+}
+
+.swagger-ui .opblock{
+    border-radius:12px;
+    margin-bottom:15px;
+}
+
+.swagger-ui .btn.execute{
+    background:#06b6d4;
+    color:white;
+}
+
+.swagger-ui .btn.execute:hover{
+    background:#0891b2;
+}
+
+.swagger-ui textarea,
+.swagger-ui input,
+.swagger-ui select{
+    border-radius:8px;
+}

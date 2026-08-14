@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Warm paper palette — the working set here mirrors CareerCompass's own
+     in-app theme (defined in App.jsx). These vars just carry the same
+     identity to the few plain HTML elements (h1/h2/body) outside the app's
+     inline-styled component tree. */
+  --text: #5c5648;
+  --text-h: #211d17;
+  --bg: #f7f4ed;
+  --border: #e8e2d2;
+  --code-bg: #f0ece0;
+  --accent: #d22b44;
+  --accent-bg: rgba(210, 43, 68, 0.08);
+  --accent-border: rgba(210, 43, 68, 0.35);
+  --shadow: rgba(33, 29, 23, 0.08) 0 10px 24px -8px, rgba(33, 29, 23, 0.04) 0 2px 6px -2px;
+
+  --sans: 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 16px/150% var(--sans);
+  letter-spacing: 0.1px;
+  color-scheme: light;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+#root {
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2 {
+  font-family: var(--heading);
+  font-weight: 600;
+  color: var(--text-h);
+  margin: 0;
+}
+
+p { margin: 0; }
+
+img { max-width: 100%; }
+
+::selection { background: var(--accent-bg); }
+
+code {
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--text-h);
+}

@@ -1,0 +1,238 @@
+/* -----------------------------
+   Main Background
+--------------------------------*/
+
+.stApp{
+    background:#0F172A;
+    color:white;
+}
+
+/* Sidebar */
+
+section[data-testid="stSidebar"]{
+    background:#111827;
+    border-right:1px solid #374151;
+}
+
+/* Headers */
+
+h1,h2,h3,h4{
+    color:white;
+}
+
+/* Buttons */
+
+.stButton>button{
+
+    width:100%;
+
+    border-radius:12px;
+
+    background:#2563EB;
+
+    color:white;
+
+    border:none;
+
+    font-weight:bold;
+
+    padding:12px;
+
+    transition:.3s;
+}
+
+.stButton>button:hover{
+
+    background:#1D4ED8;
+}
+
+/* Cards */
+
+.card{
+
+    background:#1E293B;
+
+    padding:20px;
+
+    border-radius:15px;
+
+    margin-top:10px;
+
+    box-shadow:0 0 15px rgba(0,0,0,.25);
+}
+
+/* Chat */
+
+.stChatMessage{
+
+    border-radius:15px;
+
+    padding:15px;
+
+}
+
+/* Textbox */
+
+textarea{
+
+    border-radius:12px !important;
+}
+
+/* Input */
+
+input{
+
+    border-radius:12px !important;
+}
+
+/* Metric */
+
+div[data-testid="metric-container"]{
+
+    background:#1E293B;
+
+    border-radius:12px;
+
+    padding:15px;
+}
+
+/* Success */
+
+.stSuccess{
+
+    border-radius:12px;
+}
+
+/* Info */
+
+.stInfo{
+
+    border-radius:12px;
+}
+
+/* Chat */
+
+.stChatMessage{
+
+    background:#1e293b;
+
+    border-radius:18px;
+
+    margin-top:12px;
+
+    padding:18px;
+
+    border:1px solid #334155;
+
+}
+
+/* Chat Input */
+
+.stChatInput{
+
+    position:fixed;
+
+    bottom:25px;
+
+}
+
+/* Scrollbar */
+
+::-webkit-scrollbar{
+
+    width:8px;
+
+}
+
+::-webkit-scrollbar-thumb{
+
+    background:#3b82f6;
+
+    border-radius:20px;
+
+}
+
+/* AI */
+
+[data-testid="stChatMessageContent"]{
+
+    font-size:16px;
+
+}
+
+/* Main Background */
+
+.stApp{
+    background:#0f172a;
+}
+
+/* Sidebar */
+
+section[data-testid="stSidebar"]{
+    background:#111827;
+}
+
+/* Buttons */
+
+.stButton>button{
+    width:100%;
+    border-radius:12px;
+    background:#2563eb;
+    color:white;
+    border:none;
+}
+
+.stButton>button:hover{
+    background:#1d4ed8;
+}
+
+/* Chat Messages */
+
+.stChatMessage{
+    border-radius:15px;
+    padding:18px;
+    margin-top:15px;
+}
+
+/* AI Bubble */
+
+[data-testid="stChatMessageContent"]{
+    font-size:16px;
+    line-height:1.7;
+}
+
+/* Input */
+
+.stChatInput{
+    padding-bottom:20px;
+}
+
+/* Titles */
+
+h1{
+    color:white;
+}
+
+h2{
+    color:white;
+}
+
+h3{
+    color:white;
+}
+
+/* Markdown */
+
+p{
+    color:#d1d5db;
+}
+
+/* Code */
+
+code{
+    font-size:15px;
+}
+
+pre{
+    border-radius:15px;
+}
