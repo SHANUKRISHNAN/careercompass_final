@@ -527,6 +527,15 @@ export default function App() {
     let hasLink=false;
     if(profile){
       setAuthProfile(profile);
+      if(profile.role==="student"){
+        const { data:results } = await supabase.from("results").select("type,data").eq("student_id",user.id);
+        (results||[]).forEach(r=>{
+          if(r.type==="career_basic"){ setCareerResults(r.data.top||[]); if(r.data.scores) setScores(r.data.scores); }
+          if(r.type==="course_basic"){ setCourseResults(r.data.top||[]); }
+          if(r.type==="career_advanced"){ setAdvCareerResults(r.data.top||[]); if(r.data.traits) setAdvCareerTraits(r.data.traits); }
+          if(r.type==="course_advanced"){ setAdvCourseResults(r.data.top||[]); if(r.data.traits) setAdvCourseTraits(r.data.traits); }
+        });
+      }
       if(profile.role==="parent"){
         const { data:link } = await supabase.from("family_links").select("student_id, profiles!family_links_student_id_fkey(display_name)").eq("parent_id",user.id).maybeSingle();
         if(link){
@@ -1833,9 +1842,17 @@ export default function App() {
 
     return(
       <div style={{maxWidth:"400px",margin:"40px auto"}}>
+        {authUser && (
+          <button onClick={()=>{
+              setNewPassword("");setNewPasswordConfirm("");setAuthError("");
+              setSession(authProfile?.role==="student"?"home":"roleportal");
+            }}
+            style={{background:"transparent",border:"none",color:C.textMuted,fontSize:"13px",
+              cursor:"pointer",fontFamily:"inherit",marginBottom:"22px"}}>← Cancel</button>
+        )}
         <div style={{textAlign:"center",marginBottom:"24px"}}>
           <span style={{fontSize:"34px"}}>🔑</span>
-          <h2 style={{fontSize:"19px",fontWeight:800,margin:"8px 0 4px",color:C.textPrimary}}>Set a New Password</h2>
+          <h2 style={{fontSize:"19px",fontWeight:800,margin:"8px 0 4px",color:C.textPrimary}}>{authUser?"Change Password":"Set a New Password"}</h2>
         </div>
         <div style={st.card()}>
           <div style={{marginBottom:"14px"}}>
@@ -1898,21 +1915,22 @@ export default function App() {
   };
 
   const renderRolePortal=()=>{
-    const role=ROLE_OPTIONS.find(r=>r.id===loginRole)||ROLE_OPTIONS[0];
-    if(role.id==="parent"){
-      if(authUser && authProfile?.role==="parent" && !linkedStudent) return renderLinkChild();
+    const actualRole=authProfile?.role;
+    const role=ROLE_OPTIONS.find(r=>r.id===actualRole)||ROLE_OPTIONS.find(r=>r.id===loginRole)||ROLE_OPTIONS[0];
+    if(actualRole==="parent"){
+      if(authUser && !linkedStudent) return renderLinkChild();
       return renderParentDashboard();
     }
-    if(role.id==="teacher"){
+    if(actualRole==="teacher"){
       return renderTeacherDashboard();
     }
-    if(role.id==="school"){
+    if(actualRole==="school"){
       return renderSchoolDashboard();
     }
-    if(role.id==="institution"){
+    if(actualRole==="institution"){
       return renderInstitutionDashboard();
     }
-    if(role.id==="company"){
+    if(actualRole==="company"){
       return renderCompanyDashboard();
     }
     return comingSoon(role.icon,`${role.label} Portal`,
@@ -3083,25 +3101,13 @@ export default function App() {
         ))}
       </div>
 
-      {/* AI Assessment Analyzer */}
-      <div style={{...st.card(),borderColor:`${C.accent}33`}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"10px"}}>
-          <div>
-            <div style={{fontWeight:700,fontSize:"13.5px",color:C.textPrimary}}>🤖 AI Analysis of Your Results</div>
-            <div style={{fontSize:"11.5px",color:C.textSecondary,marginTop:"2px"}}>A personalized breakdown of what your scores actually mean — powered by your free AI backend.</div>
-          </div>
-          <button style={{...st.btn(C.accent),opacity:assessmentAnalysisLoading?0.6:1,flexShrink:0}} disabled={assessmentAnalysisLoading}
-            onClick={getAssessmentAnalysis}>
-            {assessmentAnalysisLoading?"Analyzing…":assessmentAnalysis?"Re-analyze →":"Analyze My Results →"}
-          </button>
+      {/* AI Assessment Analyzer — coming soon alongside AI Mentor, same backend */}
+      <div style={{...st.card(),borderColor:`${C.accent}33`,display:"flex",alignItems:"center",gap:"10px"}}>
+        <span style={{fontSize:"20px"}}>🤖</span>
+        <div>
+          <div style={{fontWeight:700,fontSize:"13.5px",color:C.textPrimary}}>AI Analysis of Your Results — Coming Soon</div>
+          <div style={{fontSize:"11.5px",color:C.textSecondary,marginTop:"2px"}}>A personalized AI breakdown of your scores, on its way alongside the AI Mentor.</div>
         </div>
-        {assessmentAnalysisError && <div style={{color:C.accent,fontSize:"12px",marginTop:"10px",lineHeight:1.6}}>{assessmentAnalysisError}</div>}
-        {assessmentAnalysis && (
-          <div style={{marginTop:"14px",paddingTop:"14px",borderTop:`1px solid ${C.cardBorder}`,
-            whiteSpace:"pre-wrap",fontSize:"13px",lineHeight:1.75,color:C.textPrimary,maxHeight:"460px",overflowY:"auto"}}>
-            {assessmentAnalysis}
-          </div>
-        )}
       </div>
 
       {resultsTab==="career"&&(!hasCareer?(
@@ -4524,6 +4530,7 @@ const renderSession=()=>{
       case "linkchild":  return renderLinkChild();
       case "forgotpassword": return renderForgotPassword();
       case "resetpassword":  return renderResetPassword();
+      case "changepassword": return renderResetPassword();
       case "joinclass":  return renderJoinClass();
       case "joinschool": return renderJoinSchool();
       case "opportunities": return renderOpportunities();
@@ -4559,7 +4566,7 @@ const renderSession=()=>{
       case "simulation": return renderSimulation();
       case "jobmarket5": return renderJobMarket5();
       case "internship": return comingSoon("💼","Courses & Internship","Curated courses and internship finder for your career","#94a3b8",["🔍 Listings matching your assessment","📍 Filter by location & stipend","🏢 Top companies","📝 One-click resume + JD match"]);
-      case "mentor":     return renderMentor();
+      case "mentor":     return comingSoon("🤖","AI Mentor","A free, self-hosted AI assistant — chat, roadmaps, resume review, mock interviews, and more. Coming soon once it's hosted somewhere with enough memory to run reliably.",C.accent,["💬 Chat about careers, colleges, exams","🗺 Personalized learning roadmaps","📄 AI resume review","🎤 Mock interview practice with scoring"]);
       default:           return renderHome();
     }
   };
@@ -4633,6 +4640,13 @@ const renderSession=()=>{
               style={{background:`${C.sky}18`,border:`1.5px solid ${C.sky}44`,color:C.sky,
                 borderRadius:"10px",padding:"6px 12px",cursor:"pointer",fontSize:"12px",fontWeight:700,whiteSpace:"nowrap"}}>
               🏫 Join a School
+            </button>
+          )}
+          {authUser && (
+            <button onClick={()=>{setNewPassword("");setNewPasswordConfirm("");setAuthError("");setSession("changepassword");}}
+              style={{background:"transparent",border:`1.5px solid ${C.cardBorder}`,color:C.textSecondary,
+                borderRadius:"10px",padding:"6px 12px",cursor:"pointer",fontSize:"12px",fontWeight:600,whiteSpace:"nowrap"}}>
+              🔑 Change Password
             </button>
           )}
           {authUser ? (
