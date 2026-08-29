@@ -521,6 +521,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
 
+  // Scroll to the top of the page whenever the visible screen changes — without
+  // this, navigating away from a scrolled-down screen (e.g. the login form)
+  // leaves the new page scrolled down too, pushing the top nav out of view.
+  useEffect(()=>{
+    window.scrollTo(0,0);
+  },[session]);
+
   const loadAuthedUser=async(user)=>{
     setAuthUser(user);
     const { data:profile } = await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
@@ -534,7 +541,14 @@ export default function App() {
           if(r.type==="course_basic"){ setCourseResults(r.data.top||[]); }
           if(r.type==="career_advanced"){ setAdvCareerResults(r.data.top||[]); if(r.data.traits) setAdvCareerTraits(r.data.traits); }
           if(r.type==="course_advanced"){ setAdvCourseResults(r.data.top||[]); if(r.data.traits) setAdvCourseTraits(r.data.traits); }
+          if(r.type==="study_planner"){
+            if(r.data.goals) setGoals(r.data.goals);
+            if(r.data.planExams) setPlanExams(r.data.planExams);
+            if(r.data.schedule) setSchedule(r.data.schedule);
+            if(r.data.habits) setHabits(r.data.habits);
+          }
         });
+        setPlannerLoaded(true);
       }
       if(profile.role==="parent"){
         const { data:link } = await supabase.from("family_links").select("student_id, profiles!family_links_student_id_fkey(display_name)").eq("parent_id",user.id).maybeSingle();
@@ -581,6 +595,18 @@ export default function App() {
       await supabase.from("results").upsert({student_id:authUser.id,type,data},{onConflict:"student_id,type"});
     }catch(e){ console.warn("Could not save result to server:",e); }
   };
+
+  // Auto-save the Study Planner (debounced) whenever it changes, for logged-in
+  // students. plannerLoaded guards against saving the initial empty state
+  // over previously-saved data during the brief window before restore completes.
+  useEffect(()=>{
+    if(!authUser || authProfile?.role!=="student" || !plannerLoaded) return;
+    const t=setTimeout(()=>{
+      saveResultRemote("study_planner",{goals,planExams,schedule,habits});
+    },800);
+    return ()=>clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[goals,planExams,schedule,habits,authUser,authProfile,plannerLoaded]);
 
   const handleLogout=async()=>{
     await supabase.auth.signOut();
@@ -1193,40 +1219,17 @@ export default function App() {
 
   // ── Study Planner state (top-level so hooks rules are satisfied) ──────────
   const [planTab,setPlanTab]=useState("goals");
-  const [goals,setGoals]=useState([
-    {id:1,text:"Complete Career Assessment",done:true,period:"daily",priority:"high"},
-    {id:2,text:"Study Mathematics for 2 hours",done:false,period:"daily",priority:"high"},
-    {id:3,text:"Read 20 pages of chosen book",done:false,period:"daily",priority:"medium"},
-    {id:4,text:"Revise Physics notes",done:false,period:"weekly",priority:"medium"},
-  ]);
+  const [goals,setGoals]=useState([]);
   const [newGoal,setNewGoal]=useState("");
   const [newPeriod,setNewPeriod]=useState("daily");
   const [newPriority,setNewPriority]=useState("high");
-  const [planExams,setPlanExams]=useState([
-    {id:1,name:"JEE Main 2025",date:"2025-04-02",color:C.sky},
-    {id:2,name:"NEET 2025",date:"2025-05-04",color:C.mint},
-    {id:3,name:"Kerala PSC Prelim",date:"2025-06-15",color:C.gold},
-  ]);
+  const [planExams,setPlanExams]=useState([]);
   const [newExam,setNewExam]=useState({name:"",date:""});
-  const [schedule,setSchedule]=useState([
-    {id:1,day:"Monday",    subject:"Mathematics",time:"06:00",dur:"2h",col:C.sky},
-    {id:2,day:"Monday",    subject:"Physics",    time:"08:00",dur:"1.5h",col:C.teal},
-    {id:3,day:"Tuesday",   subject:"Chemistry",  time:"06:00",dur:"2h",col:C.mint},
-    {id:4,day:"Tuesday",   subject:"English",    time:"08:00",dur:"1h",col:C.lavender},
-    {id:5,day:"Wednesday", subject:"Mathematics",time:"06:00",dur:"2h",col:C.sky},
-    {id:6,day:"Thursday",  subject:"Biology",    time:"06:00",dur:"2h",col:C.gold},
-    {id:7,day:"Friday",    subject:"Revision",   time:"06:00",dur:"3h",col:C.accent},
-    {id:8,day:"Saturday",  subject:"Mock Test",  time:"09:00",dur:"3h",col:C.orange},
-  ]);
+  const [schedule,setSchedule]=useState([]);
   const [newSched,setNewSched]=useState({day:"Monday",subject:"",time:"06:00",dur:"1h"});
-  const [habits,setHabits]=useState([
-    {id:1,name:"Morning Study",icon:"📖",streak:5,target:7,days:[1,1,1,1,1,0,0]},
-    {id:2,name:"Exercise",icon:"🏃",streak:3,target:5,days:[1,1,1,0,0,0,0]},
-    {id:3,name:"Revise Notes",icon:"📝",streak:7,target:7,days:[1,1,1,1,1,1,1]},
-    {id:4,name:"No Social Media",icon:"📵",streak:2,target:5,days:[1,1,0,0,0,0,0]},
-    {id:5,name:"Sleep by 10PM",icon:"😴",streak:4,target:7,days:[1,1,1,1,0,0,0]},
-  ]);
+  const [habits,setHabits]=useState([]);
   const [newHabit,setNewHabit]=useState({name:"",icon:"📖",target:7});
+  const [plannerLoaded,setPlannerLoaded]=useState(false); // guards against auto-save firing before restore completes
 
   // field filter for career & course tests
   const [careerFieldFilter,setCareerFieldFilter]=useState("all");   // category filter for career test
@@ -1250,9 +1253,12 @@ export default function App() {
     });
   };
 
+  const TOP_CAREER_CATEGORIES=["Engineering","Technology","Healthcare"];
   const matchCareers=(sc,hob,catFilter="all")=>{
     const fs={analytical:(sc.analytical||50)/100,numeric:(sc.numeric||50)/100,verbal:(sc.verbal||50)/100,creative:(sc.creative||50)/100,social:(sc.social||50)/100};
-    const pool=catFilter&&catFilter!=="all"?CAREER_DATA.filter(c=>c.Category===catFilter):CAREER_DATA;
+    const pool=catFilter&&catFilter!=="all"
+      ?CAREER_DATA.filter(c=>c.Category===catFilter)
+      :CAREER_DATA.filter(c=>TOP_CAREER_CATEGORIES.includes(c.Category));
     return pool.map(career=>{
       const diff=Math.abs(fs.analytical-(career.analytical_required||0.5))+Math.abs(fs.numeric-(career.numerical_required||0.5))+Math.abs(fs.verbal-(career.communication_required||0.5))+Math.abs(fs.creative-(career.creativity_required||0.5))+Math.abs(fs.social-(career.social_required||0.5));
       const hb=hob.filter(h=>{const cat=career.Category;if(cat==="IT & Computer")return["Coding","Robotics","Gaming"].includes(h);if(cat==="Media & Creative")return["Drawing/Art","Music","Photography","Writing"].includes(h);if(cat==="Business & Finance")return["Business/Trading","Debating"].includes(h);return false;}).length*0.05;
@@ -1261,9 +1267,12 @@ export default function App() {
   };
 
   // ── Abroad matching (basic) ───────────────────────────────────────────────
+  const TOP_COURSE_FIELDS=["Engineering","Medicine"];
   const matchAbroad=(sc,fieldFilter="all")=>{
     const fs={analytical:(sc.analytical||50)/100,numeric:(sc.numeric||50)/100,verbal:(sc.verbal||50)/100,creative:(sc.creative||50)/100,social:(sc.social||50)/100};
-    const pool=fieldFilter&&fieldFilter!=="all"?ABROAD_DATA.filter(p=>p.field===fieldFilter):ABROAD_DATA;
+    const pool=fieldFilter&&fieldFilter!=="all"
+      ?ABROAD_DATA.filter(p=>p.field===fieldFilter)
+      :ABROAD_DATA.filter(p=>TOP_COURSE_FIELDS.includes(p.field));
     return pool.map((prog,i)=>{
       const analDiff=Math.abs(fs.analytical-(prog.analytical_score||5)/10);
       const mathDiff=Math.abs(fs.numeric-(prog.math_score||5)/10);
@@ -2874,19 +2883,25 @@ export default function App() {
         Which field interests you?
       </h2>
       <p style={{color:C.textSecondary,fontSize:"13px",marginBottom:"20px",lineHeight:1.65}}>
-        Pick a field to focus your results. Or skip to explore all {isCourse?"350+ programmes":"500+ careers"}.
+        Pick a field to focus your results — or skip to see our top recommended fields ({isCourse?"Engineering & Medicine":"Engineering, Technology & Healthcare"}).
       </p>
       <div style={{display:"flex",flexWrap:"wrap",gap:"6px",marginBottom:"18px"}}>
         {fieldOptions.map(f=>(
           <button key={f} style={st.tag(fieldFilter===f,accentCol)} onClick={()=>setFieldFilter(f)}>
-            {f==="all"?"🌐 All Fields (no filter)":f}
+            {f==="all"?"🌐 Top Fields (no filter)":f}
           </button>
         ))}
       </div>
-      {fieldFilter!=="all"&&(
+      {fieldFilter!=="all"?(
         <div style={{...st.card(`${accentCol}44`),marginBottom:"14px",background:`${accentCol}10`,padding:"10px 14px"}}>
           <div style={{fontSize:"12px",color:accentCol,fontWeight:600}}>
             ✓ Filtered: Results will only show from <strong>{fieldFilter}</strong>
+          </div>
+        </div>
+      ):(
+        <div style={{...st.card(`${accentCol}44`),marginBottom:"14px",background:`${accentCol}10`,padding:"10px 14px"}}>
+          <div style={{fontSize:"12px",color:accentCol,fontWeight:600}}>
+            ✓ Showing our top recommended fields: <strong>{isCourse?"Engineering, Medicine":"Engineering, Technology, Healthcare"}</strong>
           </div>
         </div>
       )}
@@ -2897,7 +2912,7 @@ export default function App() {
           else{shuffledModsRef.current=sm;setShuffledMods(sm);}
           setS(0);
         }}>
-          {fieldFilter==="all"?"Continue with All Fields →":`Continue with ${fieldFilter} →`}
+          {fieldFilter==="all"?"Continue with Top Fields →":`Continue with ${fieldFilter} →`}
         </button>
       </div>
     </div>);
@@ -4034,7 +4049,7 @@ export default function App() {
           <div style={{fontWeight:600,fontSize:"11px",color:C.accent,marginBottom:"9px"}}>+ Add Exam</div>
           <input value={newExam.name} onChange={e=>setNewExam(x=>({...x,name:e.target.value}))} placeholder="Exam name e.g. JEE Main 2026" style={{...st.input,marginBottom:"7px"}}/>
           <input type="date" value={newExam.date} onChange={e=>setNewExam(x=>({...x,date:e.target.value}))}
-            style={{...st.input,marginBottom:"7px",colorScheme:"dark",color:C.textPrimary,background:C.bg}}/>
+            style={{...st.input,marginBottom:"7px"}}/>
           {newExam.name&&!newExam.date&&<div style={{fontSize:"10px",color:C.gold,marginBottom:"5px"}}>⚠ Please pick a date above</div>}
           <button onClick={()=>{
             if(newExam.name&&newExam.date){
@@ -4075,8 +4090,7 @@ export default function App() {
             <input type="time" id="sched-time"
               defaultValue={newSched.time}
               onChange={e=>setNewSched(s=>({...s,time:e.target.value}))}
-              style={{...st.input,colorScheme:"dark",color:C.textPrimary,background:C.bg,
-                WebkitAppearance:"none",appearance:"none",cursor:"pointer"}}/>
+              style={{...st.input,WebkitAppearance:"none",appearance:"none",cursor:"pointer"}}/>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"7px",marginBottom:"7px"}}>
             <input value={newSched.subject} onChange={e=>setNewSched(s=>({...s,subject:e.target.value}))} placeholder="Subject / Activity" style={st.input}/>
@@ -4560,7 +4574,7 @@ const renderSession=()=>{
       case "abroad":     return renderAbroad();
       case "jobs":       return renderJobs();
       case "resume":     return authUser ? renderResume() : <LockedFeature icon="📄" title="Resume Builder" desc="Build and download a polished resume — available once you're logged in."/>;
-      case "planner":    return renderPlanner();
+      case "planner":    return authUser ? renderPlanner() : <LockedFeature icon="📅" title="Study Planner" desc="Plan and track your study schedule — available once you're logged in."/>;
       case "compare":    return renderCompare();
       case "colleges":   return renderColleges();
       case "simulation": return renderSimulation();
@@ -4579,7 +4593,9 @@ const renderSession=()=>{
       ::-webkit-scrollbar-track{background:transparent}
       ::-webkit-scrollbar-thumb{background:#d8d2c0;border-radius:10px}
       input,textarea,button,select{font-family:inherit}
-      input[type=range]{width:100%;accent-color:${C.accent}}
+      input[type=range]{width:100%;accent-color:${C.accent};height:6px}
+      input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:${C.cardBorder}}
+      input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:${C.cardBorder};border:none}
       input[type=date],input[type=time],input[type=datetime-local]{color-scheme:light;color:${C.textPrimary};background:${C.inputBg||C.bg};border:1.5px solid ${C.cardBorder};border-radius:10px;padding:8px 12px}
       button{transition:all 0.18s ease;letter-spacing:0.01em}
       button:hover{opacity:0.88;transform:translateY(-1px)}
@@ -4688,7 +4704,7 @@ const renderSession=()=>{
             borderRadius:"10px",padding:"6px 14px",fontSize:"12.5px",fontWeight:session===s.id?700:500,
             cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",
             boxShadow:session===s.id?`0 2px 10px ${C.accent}33`:"none",
-            letterSpacing:"0.01em"}}>{s.id==="resume"&&!authUser?"🔒 ":""}{s.label}
+            letterSpacing:"0.01em"}}>{(s.id==="resume"||s.id==="planner")&&!authUser?"🔒 ":""}{s.label}
           </button>
         ))}
       </nav>}
