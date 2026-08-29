@@ -596,18 +596,6 @@ export default function App() {
     }catch(e){ console.warn("Could not save result to server:",e); }
   };
 
-  // Auto-save the Study Planner (debounced) whenever it changes, for logged-in
-  // students. plannerLoaded guards against saving the initial empty state
-  // over previously-saved data during the brief window before restore completes.
-  useEffect(()=>{
-    if(!authUser || authProfile?.role!=="student" || !plannerLoaded) return;
-    const t=setTimeout(()=>{
-      saveResultRemote("study_planner",{goals,planExams,schedule,habits});
-    },800);
-    return ()=>clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[goals,planExams,schedule,habits,authUser,authProfile,plannerLoaded]);
-
   const handleLogout=async()=>{
     await supabase.auth.signOut();
     setAuthUser(null);setAuthProfile(null);setLinkedStudent(null);setParentRemoteResults(null);
@@ -1230,6 +1218,19 @@ export default function App() {
   const [habits,setHabits]=useState([]);
   const [newHabit,setNewHabit]=useState({name:"",icon:"📖",target:7});
   const [plannerLoaded,setPlannerLoaded]=useState(false); // guards against auto-save firing before restore completes
+
+  // Auto-save the Study Planner (debounced) whenever it changes, for logged-in
+  // students. plannerLoaded guards against saving the initial empty state
+  // over previously-saved data during the brief window before restore completes.
+  useEffect(()=>{
+    if(!authUser || authProfile?.role!=="student" || !plannerLoaded) return;
+    const t=setTimeout(()=>{
+      saveResultRemote("study_planner",{goals,planExams,schedule,habits});
+    },800);
+    return ()=>clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[goals,planExams,schedule,habits,authUser,authProfile,plannerLoaded]);
+
 
   // field filter for career & course tests
   const [careerFieldFilter,setCareerFieldFilter]=useState("all");   // category filter for career test
