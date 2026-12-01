@@ -394,6 +394,15 @@ export default function App() {
   const [mentorLoading,setMentorLoading]=useState(false);
   const [mentorError,setMentorError]=useState("");
   const [mentorTab,setMentorTab]=useState("chat"); // chat|roadmap|resume|skills|coding|jobs|interview
+  const [mentorOpen,setMentorOpen]=useState(false);
+  useEffect(()=>{
+    if(!mentorOpen) return;
+    const handleEscape=(event)=>{
+      if(event.key==="Escape") setMentorOpen(false);
+    };
+    window.addEventListener("keydown",handleEscape);
+    return ()=>window.removeEventListener("keydown",handleEscape);
+  },[mentorOpen]);
 
   // ── AI Mentor: Roadmap ────────────────────────────────────────────────────
   const [roadmapCareer,setRoadmapCareer]=useState("");
@@ -2736,7 +2745,7 @@ export default function App() {
   );
 
   const renderMentor=()=>(
-    <div style={{maxWidth:"720px",margin:"0 auto",display:"flex",flexDirection:"column",height:"calc(100vh - 160px)",minHeight:"420px"}}>
+    <div style={{width:"100%",height:"100%",minHeight:0,display:"flex",flexDirection:"column",overflow:"hidden"}}>
       <PageHeader title="🤖 AI Mentor" subtitle="Chat, plan your roadmap, review your resume, and more — all powered by your own free AI backend." page="mentor" color={C.accent}/>
       <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginBottom:"16px",flexShrink:0}}>
         {MENTOR_TABS.map(t=>(
@@ -4581,7 +4590,7 @@ const renderSession=()=>{
       case "simulation": return renderSimulation();
       case "jobmarket5": return renderJobMarket5();
       case "internship": return comingSoon("💼","Courses & Internship","Curated courses and internship finder for your career","#94a3b8",["🔍 Listings matching your assessment","📍 Filter by location & stipend","🏢 Top companies","📝 One-click resume + JD match"]);
-      case "mentor":     return comingSoon("🤖","AI Mentor","A free, self-hosted AI assistant — chat, roadmaps, resume review, mock interviews, and more. Coming soon once it's hosted somewhere with enough memory to run reliably.",C.accent,["💬 Chat about careers, colleges, exams","🗺 Personalized learning roadmaps","📄 AI resume review","🎤 Mock interview practice with scoring"]);
+      case "mentor":     return renderMentor();
       default:           return renderHome();
     }
   };
@@ -4698,6 +4707,7 @@ const renderSession=()=>{
           <button key={s.id} onClick={()=>{
             if(s.id==="assessment"){setSession("assessment");setStep(-1);}
             else if(s.id==="coursetest"){setSession("coursetest");setCourseStep(-1);}
+            else if(s.id==="mentor"){setMentorTab("chat");setMentorOpen(true);}
             else setSession(s.id);
           }} style={{background:session===s.id?C.accent:"transparent",
             color:session===s.id?"#fff":C.textSecondary,
@@ -4713,5 +4723,33 @@ const renderSession=()=>{
     <main style={{flex:1,padding:"28px 22px",maxWidth:"980px",margin:"0 auto",width:"100%",minWidth:0,overflowX:"hidden",boxSizing:"border-box"}}>
       {renderSession()}
     </main>
+    {session!=="login"&&session!=="loginform"&&(
+      <button
+        onClick={()=>{setMentorTab("chat");setMentorOpen(true);}}
+        aria-label="Open AI Mentor"
+        style={{position:"fixed",right:"22px",bottom:"22px",zIndex:900,background:C.accent,color:"#fff",border:"none",borderRadius:"999px",padding:"13px 18px",fontWeight:700,fontSize:"14px",cursor:"pointer",boxShadow:"0 8px 24px rgba(0,0,0,0.2)"}}
+      >
+        🤖 AI Mentor
+      </button>
+    )}
+    {mentorOpen&&(
+      <div
+        onClick={()=>setMentorOpen(false)}
+        style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(20,18,16,0.55)",display:"flex",alignItems:"center",justifyContent:"center",padding:"16px"}}
+      >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-label="AI Mentor"
+          onClick={event=>event.stopPropagation()}
+          style={{width:"min(920px, 100%)",height:"min(820px, 92vh)",background:C.bg,color:C.textPrimary,borderRadius:"18px",boxShadow:"0 20px 70px rgba(0,0,0,0.3)",display:"flex",flexDirection:"column",overflow:"hidden",padding:"18px"}}
+        >
+          <div style={{display:"flex",justifyContent:"flex-end",flexShrink:0,marginBottom:"8px"}}>
+            <button onClick={()=>setMentorOpen(false)} aria-label="Close AI Mentor" style={{background:"transparent",border:`1px solid ${C.cardBorder}`,borderRadius:"8px",padding:"6px 11px",color:C.textPrimary,cursor:"pointer",fontSize:"18px"}}>×</button>
+          </div>
+          {renderMentor()}
+        </section>
+      </div>
+    )}
   </div>);
 }
