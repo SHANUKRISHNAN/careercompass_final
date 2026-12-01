@@ -25,6 +25,14 @@ app = FastAPI(
     version="1.0.0"
 )
 
+@app.get("/")
+def home():
+    return {
+        "message": "CareerCompass API is running",
+        "status": "success"
+    }
+
+
 # CORS — without this, the browser blocks every request the React app (CareerCompass)
 # makes to this API, since they run on different origins. Localhost is always allowed
 # for local dev; add your deployed frontend's URL via the ALLOWED_ORIGINS env var
