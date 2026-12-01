@@ -2745,7 +2745,7 @@ export default function App() {
   );
 
   const renderMentor=()=>(
-    <div style={{width:"100%",height:"100%",minHeight:0,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+    <div style={{width:"100%",flex:1,minHeight:0,display:"flex",flexDirection:"column",overflow:"hidden"}}>
       <PageHeader title="🤖 AI Mentor" subtitle="Chat, plan your roadmap, review your resume, and more — all powered by your own free AI backend." page="mentor" color={C.accent}/>
       <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginBottom:"16px",flexShrink:0}}>
         {MENTOR_TABS.map(t=>(
